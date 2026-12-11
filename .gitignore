@@ -1,0 +1,10 @@
+.toolchain/
+.gradle/
+build/
+app/build/
+local.properties
+# generated at build time; default_config.json holds the provider login
+app/src/main/assets/catalog.db
+app/src/main/assets/default_config.json
+keystore/
+*.apk

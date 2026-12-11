@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1280, user-scalable=no">
+<title>Kevin TV · Setup</title><link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/tv.css"></head>
+<body class="setup-body">
+<div class="setup-card">
+  <div class="brand big"><span class="brand-mark">K</span><span class="brand-text">Kevin<b>TV</b></span></div>
+  <h1>Connect your TV service</h1>
+  <p class="muted">Enter your provider's M3U link (the one with <code>get.php?username=…&amp;password=…</code>). It's saved only on this Fire TV and never shown in the page.</p>
+  <form id="f">
+    <input id="link" type="password" placeholder="http://…/get.php?username=…&password=…" autocomplete="off" spellcheck="false" required>
+    <label class="chk"><input type="checkbox" id="show"> Show link</label>
+    <button class="btn primary" type="submit" id="go">Save &amp; start watching</button>
+  </form>
+  <div id="msg" class="setup-msg"></div>
+  <div id="cur" class="muted small"></div>
+  <p class="muted small" id="forgetp" hidden><a href="#" id="forget">Remove saved login from this Fire TV</a></p>
+  <p class="muted small" id="about"></p>
+</div>
+<script>
+/* TV: same setup page as the browser version; POSTs go through the Native bridge and the remote moves between the fields. */
+const $=s=>document.querySelector(s);
+const post=(url,body)=>JSON.parse(Native.post(url,JSON.stringify(body))).b||{};
+let configured=false;
+fetch('/api/status').then(r=>r.json()).then(s=>{
+  configured=s.configured;
+  if(s.configured){$('#cur').textContent='A login is already saved. Enter a new link to replace it, or ';
+    const a=document.createElement('a');a.href='/';a.textContent='go to Kevin TV';$('#cur').appendChild(a);$('#forgetp').hidden=false;a.focus();}
+  else $('#link').focus();
+  try{const i=JSON.parse(Native.info());$('#about').textContent='Kevin TV '+i.version+' · '+i.device+' · Android '+i.android+' · catalog '+(s.generated||'?');}catch(e){}
+});
+$('#show').onchange=e=>$('#link').type=e.target.checked?'text':'password';
+$('#forget').onclick=e=>{e.preventDefault();post('/api/forget',{});location.reload();};
+$('#f').onsubmit=e=>{
+  e.preventDefault();$('#go').disabled=true;$('#msg').className='setup-msg';$('#msg').textContent='Checking your login…';
+  setTimeout(()=>{
+    let j;try{j=post('/api/setup',{link:$('#link').value});}catch(err){j={ok:false,error:'Something went wrong saving that.'};}
+    if(!j.ok){$('#msg').className='setup-msg err';$('#msg').textContent=j.error||'That did not work.';$('#go').disabled=false;return;}
+    $('#link').value='';
+    let t='Saved! ';
+    if(j.status==='unreachable') t+='(Couldn\'t reach the provider just now, but the login is saved.) ';
+    else if(j.status) t+='Account '+j.status+(j.exp?', active until '+j.exp:'')+(j.max_connections?' · '+j.max_connections+' screen(s) at a time':'')+'. ';
+    $('#msg').className='setup-msg ok';$('#msg').textContent=t+'Opening Kevin TV…';
+    setTimeout(()=>location.href='/',1600);
+  },50);
+};
+// remote: ▲ ▼ move between the controls, Select on the link box opens the on-screen keyboard, Back returns to Kevin TV
+const items=()=>[...document.querySelectorAll('input,button,a[href]')].filter(el=>!el.disabled&&el.getBoundingClientRect().width>0);
+document.addEventListener('keydown',e=>{
+  const a=document.activeElement,l=items(),i=l.indexOf(a);
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=l[Math.max(0,Math.min(l.length-1,i+(e.key==='ArrowDown'?1:-1)))];if(n)n.focus();}
+  else if(e.key==='Enter'&&a&&a.id==='link'){e.preventDefault();Native.showKeyboard();}
+});
+window.__tv={select(){const a=document.activeElement;if(a&&a.id==='link')Native.showKeyboard();},back(){if(configured){location.href='/';return true;}return false;},media(){},hidden(){},toast(){}};
+</script>
+</body></html>

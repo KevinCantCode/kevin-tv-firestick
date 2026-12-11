@@ -1,0 +1,43 @@
+/* Fire TV additions on top of the web app's style.css (which is kept unchanged). */
+
+/* There is no mouse on a TV: whatever the remote has focused gets the web app's hover / keyboard-focus look. */
+::-webkit-scrollbar{display:none}
+:focus{outline:3px solid #fff;outline-offset:2px}
+.card:focus,.mi:focus,.pf:focus,.search-box input:focus,#pf-name:focus,.setup-card input:focus,#player:focus,#view:focus,#avatar-btn:focus{outline:none}
+.card:focus{transform:scale(1.07);z-index:5;box-shadow:0 0 0 3px #fff,0 14px 40px rgba(0,0,0,.6)}
+.card:focus .ov{opacity:1}
+.btn:focus{transform:scale(1.05)}
+.row-head a:focus{opacity:1}
+.links a:focus{color:#fff}
+.chip:focus{background:rgba(255,255,255,.14)}.chip.on:focus{background:#fff}
+.side button:focus{background:rgba(255,255,255,.06);color:#fff}
+.ep:focus{background:rgba(255,255,255,.06)}
+.ep:focus .th .pl{opacity:1}
+.mi:focus{background:rgba(255,255,255,.08);color:#fff}
+.pf:focus{color:#fff}
+.pf:focus .avatar{transform:scale(1.06);box-shadow:0 0 0 4px #fff}
+.btn.outline:focus{color:#fff;border-color:#fff}
+.sw:focus{transform:scale(1.12)}
+#avatar-btn:focus .avatar{box-shadow:0 0 0 2px #fff}
+.p-top button:focus,.p-ctrls button:focus{background:rgba(255,255,255,.15);transform:scale(1.1)}
+.m-close:focus{outline:3px solid #fff}
+
+/* The native player shows through the page while something is playing. */
+html.playing,html.playing body{background:transparent!important}
+html.playing #nav,html.playing #view,html.playing #modal,html.playing #profiles{visibility:hidden}
+.player{background:transparent}
+
+/* Drop-down list used in place of the browser's own <select> popup (not usable with a remote). */
+.sel-menu{position:fixed;z-index:150;min-width:200px;max-height:70vh;overflow-y:auto;background:rgba(16,18,24,.98);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:8px;box-shadow:0 18px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:2px}
+.sel-menu .mi.on{color:#fff;font-weight:600;box-shadow:inset 3px 0 0 var(--acc)}
+
+/* Lighter effects for the stick's small GPU; older WebViews without color-mix() still get an avatar colour. */
+.modal,.card .tag,.p-err{-webkit-backdrop-filter:none;backdrop-filter:none}
+@supports not (background:color-mix(in srgb,red,blue)){.avatar{background:var(--av)}}
+
+/* Progress bar you can land on with the remote and scrub with Left/Right; the bubble shows where you'll end up. */
+.p-bar:focus{outline:none;height:9px;margin-bottom:8px}
+.p-bar:focus .p-knob{width:22px;height:22px;margin:-11px 0 0 -11px;box-shadow:0 0 0 4px rgba(255,255,255,.35)}
+.p-tip{display:none;position:absolute;bottom:24px;transform:translateX(-50%);background:#fff;color:#000;font-weight:700;font-size:15px;padding:3px 10px;border-radius:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.p-bar:focus .p-tip{display:block}
+#p-cc.on{color:var(--acc2)}
