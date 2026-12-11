@@ -492,7 +492,7 @@ function start(at) {
   const c = P.cur;
   clearTimeout(P.stallT);
   P.stallT = setTimeout(() => { if (NV.readyState < 2) errorPanel('This is taking a while…', 'The provider is slow to respond, or this stream is offline.', [['Keep waiting', () => { msg(SPIN); P.el.focus(); }], ['Try again', () => retryPlay(at)]]); }, 25000);
-  Native.play(JSON.stringify({kind: c.kind, id: c.id, ext: c.ext, live: !!c.live, at: at ?? c.resumeAt ?? 0, subs: store.get('subs', null)}));
+  Native.play(JSON.stringify({kind: c.kind, id: c.id, ext: c.ext, live: !!c.live, at: at ?? c.resumeAt ?? 0, subs: store.get('subs', 'off')}));
 }
 function retryPlay(at) { teardown(); msg(SPIN); P.el.focus(); start(at); }
 // The native player retries on its own first (and falls back from the .ts to the .m3u8 form of a live channel), then
@@ -573,8 +573,8 @@ function scrub(sign) {
   const now = Date.now(); scrubN = now - scrubAt < 350 ? scrubN + 1 : 0; scrubAt = now;
   seekTo(curTime() + sign * Math.min(d / 25, 10 * Math.pow(1.18, scrubN)));
 }
-// TV: subtitles. The app lists the subtitle tracks in the video; the CC button picks one or turns them off, and the
-// choice (off, or a language) is remembered for the next thing you watch.
+// TV: subtitles. The app lists the subtitle tracks in the video; they start switched off, the CC button
+// picks one or turns them off again, and the choice (off, or a language) is remembered for the next thing you watch.
 v.addEventListener('tracks', e => {
   P.subs = (e.detail && e.detail.subs) || [];
   $('#p-cc').classList.toggle('hidden', !P.subs.length);

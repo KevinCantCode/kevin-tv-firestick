@@ -19,7 +19,7 @@ reclaim the space, nothing is installed system-wide).
 
 | Button | Browsing | While watching |
 |---|---|---|
-| D-pad | move | Left/Right skip 10 s. Down goes to the progress bar: there Left/Right scrub (hold to go faster) and playback jumps when you let go. Down again reaches the buttons (play, CC for subtitles, Next Episode); Up reaches the back arrow |
+| D-pad | move | Left/Right skip 10 s. Down goes to the progress bar: there Left/Right scrub (hold to go faster) and playback jumps when you let go. Down again reaches the buttons (play, CC for subtitles (off until you pick one), Next Episode); Up reaches the back arrow |
 | Select | open / press; on a text box it opens the keyboard | pause / play |
 | Back | close what's open, previous page, then exit | stop and go back |
 | Play/Pause, Rewind, Fast-forward | | pause / play, skip 30 s |

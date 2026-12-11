@@ -84,7 +84,7 @@ class PlayerController(private val act: MainActivity, private val view: PlayerVi
         val o = JSONObject(json)
         val s = Session(o.getString("kind"), o.getString("id"), o.optString("ext", "mp4"), o.optBoolean("live"))
         sess = s
-        // Subtitle preference from the page: absent = the video's own default, "off", or a language code.
+        // Subtitle preference from the page: "off" (what the page sends until a language is picked with CC), or a language code.
         val subs = if (o.isNull("subs")) null else o.optString("subs")
         player().let { p ->
             p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
