@@ -1,5 +1,7 @@
 package com.kevintv.firetv
 
+import android.app.ActivityManager
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -64,10 +66,16 @@ class PlayerController(private val act: MainActivity, private val view: PlayerVi
             .setConstantBitrateSeekingEnabled(true)
         val sources = DefaultMediaSourceFactory(DefaultDataSource.Factory(act, http), extractors)
             .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(2))
-        // The stick has 1 GB of RAM shared with the page: keep the buffer modest.
+        // How much video is kept ahead of what's on screen. The stick has 1 GB of RAM shared with the page, so its
+        // buffer stays modest; a Fire TV with more memory holds a lot more, which is what rides out a slow patch in
+        // a high-bitrate movie. After a stall, playback waits for a few seconds of video instead of stuttering.
+        val am = act.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val mem = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        val roomy = !am.isLowRamDevice && mem.totalMem >= 1400L * 1024 * 1024
+        val bufferMb = if (roomy) (am.largeMemoryClass / 3).coerceIn(40, 128) else 40
         val load = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(15_000, 40_000, 1_500, 3_000)
-            .setTargetBufferBytes(40 * 1024 * 1024).setPrioritizeTimeOverSizeThresholds(false).build()
+            .setBufferDurationsMs(if (roomy) 30_000 else 15_000, if (roomy) 120_000 else 40_000, 2_500, 6_000)
+            .setTargetBufferBytes(bufferMb * 1024 * 1024).setPrioritizeTimeOverSizeThresholds(false).build()
         val tracks = DefaultTrackSelector(act)
         tracks.parameters = tracks.buildUponParameters().setPreferredAudioLanguage("en").build()
         val p = ExoPlayer.Builder(act, renderers).setMediaSourceFactory(sources).setLoadControl(load)
@@ -180,10 +188,14 @@ class PlayerController(private val act: MainActivity, private val view: PlayerVi
         act.js("window.__nv&&__nv('$event',$o)")
     }
 
-    private fun keepScreenOn(on: Boolean) {
-        if (on) act.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    /** [lingerMs]: when turning it off, hold the screen on that much longer first (a paused video). */
+    private fun keepScreenOn(on: Boolean, lingerMs: Long = 0) {
+        h.removeCallbacks(screenOff)
+        if (on || lingerMs > 0) act.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else act.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (!on && lingerMs > 0) h.postDelayed(screenOff, lingerMs)
     }
+    private val screenOff = Runnable { act.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
 
     private fun fail(s: Session, kind: String, detail: String) {
         if (s.failed) return
@@ -205,7 +217,10 @@ class PlayerController(private val act: MainActivity, private val view: PlayerVi
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
-        keepScreenOn(isPlaying)
+        // Paused (or stalled) with something still open: the TV stays awake for 10 minutes before its usual
+        // screensaver / sleep timer is allowed to take over.
+        val open = sess?.failed == false
+        keepScreenOn(isPlaying, if (open) PAUSE_AWAKE_MS else 0)
         if (isPlaying && sess != null) push("playing")
     }
 
@@ -252,5 +267,5 @@ class PlayerController(private val act: MainActivity, private val view: PlayerVi
         h.postAtTime({ if (sess === s && !s.failed) load(s, at) }, RETRY, android.os.SystemClock.uptimeMillis() + 1200)
     }
 
-    private companion object { val RETRY = Any() }
+    private companion object { val RETRY = Any(); const val PAUSE_AWAKE_MS = 10 * 60_000L }
 }
